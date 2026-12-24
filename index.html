@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sri Lankan Photo Print Tool (A4 Sheet)</title>
+    <title>Sri Lankan Photo Print Tool (A4 Split into 2x A5)</title>
     <style>
         :root {
-            --primary: #800020; /* Sri Lankan maroon */
-            --secondary: #e5a93c; /* Sri Lankan gold */
+            --primary: #800020;
+            --secondary: #e5a93c;
             --bg: #f8f9fa;
             --card-bg: #ffffff;
             --text: #2d3748;
@@ -31,24 +31,17 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
         }
 
-        header h1 {
-            margin: 0;
-            font-size: 1.4rem;
-        }
-
-        header p {
-            margin: 3px 0 0;
-            font-size: 0.85rem;
-            opacity: 0.9;
-        }
-
+        header h1 { margin: 0; font-size: 1.4rem; }
+        header p { margin: 3px 0 0; font-size: 0.85rem; opacity: 0.9; }
         header span {
             font-size: 0.85rem;
             background-color: rgba(255,255,255,0.2);
             padding: 4px 10px;
             border-radius: 4px;
+            white-space: nowrap;
         }
 
         .container {
@@ -59,6 +52,10 @@
             margin: 0 auto;
         }
 
+        @media (max-width: 980px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
         .controls {
             background: var(--card-bg);
             padding: 20px;
@@ -67,9 +64,7 @@
             height: fit-content;
         }
 
-        .control-group {
-            margin-bottom: 15px;
-        }
+        .control-group { margin-bottom: 14px; }
 
         label {
             display: block;
@@ -78,7 +73,7 @@
             font-size: 0.9rem;
         }
 
-        select, input[type="number"], input[type="file"] {
+        select, input[type="number"], input[type="range"] {
             width: 100%;
             padding: 8px 12px;
             border: 1px solid #cbd5e0;
@@ -87,7 +82,16 @@
             font-size: 0.9rem;
         }
 
-        .custom-dimensions {
+        input[type="range"] { padding: 4px 0; border: none; }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .custom-dimensions, .framing-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
@@ -97,27 +101,45 @@
             border-radius: 6px;
         }
 
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            margin-top: 8px;
+        }
+
         .upload-area {
             border: 2px dashed #cbd5e0;
-            padding: 20px;
+            padding: 14px 10px;
             text-align: center;
             border-radius: 6px;
             cursor: pointer;
             background: #fafbfd;
-            margin-bottom: 15px;
         }
 
-        .upload-area:hover {
+        .upload-area:hover, .upload-area.dragover {
             border-color: var(--primary);
             background: #f5f0f2;
         }
+
+        .upload-thumb {
+            width: 100%;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .btn-row { display: flex; gap: 8px; margin-top: 14px; }
 
         .btn {
             background-color: var(--primary);
             color: white;
             border: none;
-            padding: 12px 20px;
-            font-size: 1rem;
+            padding: 12px 16px;
+            font-size: 0.98rem;
             font-weight: bold;
             border-radius: 6px;
             cursor: pointer;
@@ -126,23 +148,23 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            transition: background 0.2s;
-            margin-top: 15px;
         }
 
-        .btn:hover {
-            background-color: #600018;
+        .btn-print { background-color: #10b981; }
+        .btn-print:hover { background-color: #059669; }
+        .btn-secondary { background-color: #64748b; flex: 0 0 auto; width: auto; }
+        .btn-secondary:hover { background-color: #475569; }
+
+        .status-note {
+            font-size: 0.8rem;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-top: 10px;
         }
 
-        .btn-print {
-            background-color: #10b981;
-        }
-
-        .btn-print:hover {
-            background-color: #059669;
-        }
-
-        /* Preview Canvas (A4 Aspect Ratio) */
         .preview-pane {
             background: #cbd5e0;
             padding: 20px;
@@ -152,170 +174,219 @@
             overflow-x: auto;
         }
 
-        /* Exact A4 dimensions on Screen (210mm x 297mm) */
+        /* A4 Portrait (210mm x 297mm) split horizontally into 2x A5 Landscape (210mm x 148.5mm) */
         .a4-sheet {
             width: 210mm;
             height: 297mm;
             background: white;
             box-shadow: 0 10px 25px rgba(0,0,0,0.15);
             box-sizing: border-box;
-            padding: 15mm; /* 15mm standard printable margin */
+            display: grid;
+            grid-template-rows: 148.5mm 148.5mm;
+            overflow: hidden;
+            flex-shrink: 0;
             position: relative;
+        }
+
+        .a5-zone {
+            width: 210mm;
+            height: 148.5mm;
+            box-sizing: border-box;
+            padding: 10mm;
             display: flex;
             flex-wrap: wrap;
             align-content: flex-start;
             gap: 4mm;
             overflow: hidden;
+            position: relative;
+        }
+
+        .a5-zone + .a5-zone {
+            border-top: 0.5mm dashed #64748b;
         }
 
         .photo-item {
             position: relative;
             box-sizing: border-box;
-            border: 0.5px solid #d1d5db;
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
+            overflow: hidden;
+            background: #fff;
         }
 
-        .photo-item::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border: 0.2mm solid rgba(0, 0, 0, 0.15);
-            pointer-events: none;
+        .photo-item.show-guides {
+            outline: 0.25mm dashed rgba(0, 0, 0, 0.35);
         }
 
-        /* Print Settings */
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transform-origin: center center;
+        }
+
+        .zone-empty {
+            width: 100%;
+            text-align: center;
+            margin-top: 48mm;
+            color: #a0aec0;
+            font-style: italic;
+            font-size: 0.9rem;
+        }
+
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            .a4-sheet, .a4-sheet * {
-                visibility: visible;
-            }
-            body {
-                margin: 0 !important;
-                padding: 0 !important;
-                background: none !important;
-            }
-            .preview-pane {
-                padding: 0 !important;
-                background: none !important;
-                overflow: visible !important;
-            }
+            body * { visibility: hidden; }
+            .a4-sheet, .a4-sheet * { visibility: visible; }
+            body { margin: 0 !important; padding: 0 !important; background: none !important; }
+            .preview-pane { padding: 0 !important; background: none !important; overflow: visible !important; }
             .a4-sheet {
-                position: absolute;
+                position: fixed;
                 left: 0;
                 top: 0;
                 width: 210mm !important;
                 height: 297mm !important;
                 margin: 0 !important;
-                padding: 15mm !important;
                 box-shadow: none !important;
-                page-break-after: avoid;
-                page-break-inside: avoid;
             }
-            @page {
-                size: A4 portrait;
-                margin: 0;
+            .a5-zone.hide-divider + .a5-zone {
+                border-top: none !important;
             }
+            .photo-item.show-guides { outline: 0.2mm solid rgba(0, 0, 0, 0.25); }
+            @page { size: A4 portrait; margin: 0; }
         }
     </style>
 </head>
 <body>
-
     <header>
         <div>
-            <h1>Sri Lankan ID & Photo Print Tool (A4 Sheet)</h1>
-            <p>A4 eke podiyta standard size walata photo print karaganna (Single photo or Multiple copies)</p>
+            <h1>Sri Lankan ID &amp; Photo Print Tool (2× A5 on A4)</h1>
+            <p>A4 eka madin 2ta bedala A5 zones 2ta wenama photos print karaganna</p>
         </div>
-        <span>A4 Sheet Arrangement</span>
+        <span>A4 → 2× A5 Split</span>
     </header>
 
     <div class="container">
-        <!-- Controls Panel -->
         <div class="controls">
-            <div class="upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
-                <div style="font-size: 2rem; margin-bottom: 8px;">📷</div>
-                <strong>Select or Drag Photo Here</strong>
-                <p style="font-size: 0.75rem; color: #718096; margin: 4px 0 0;">JPEG, PNG accepted</p>
-                <input type="file" id="file-input" accept="image/*" style="display: none;">
+            <div class="upload-grid">
+                <div class="upload-area" id="drop-zone-1" onclick="document.getElementById('file-input-1').click()">
+                    <div style="font-size: 1.4rem;">📷</div>
+                    <strong style="font-size: 0.85rem;">Photo 1 (Top A5)</strong>
+                    <p style="font-size: 0.7rem; color: #718096; margin: 2px 0 0;">Click or Drag</p>
+                    <img id="thumb-1" class="upload-thumb" alt="Photo 1 preview">
+                    <input type="file" id="file-input-1" accept="image/*" style="display: none;">
+                </div>
+
+                <div class="upload-area" id="drop-zone-2" onclick="document.getElementById('file-input-2').click()">
+                    <div style="font-size: 1.4rem;">📷</div>
+                    <strong style="font-size: 0.85rem;">Photo 2 (Bottom A5)</strong>
+                    <p style="font-size: 0.7rem; color: #718096; margin: 2px 0 0;">Click or Drag</p>
+                    <img id="thumb-2" class="upload-thumb" alt="Photo 2 preview">
+                    <input type="file" id="file-input-2" accept="image/*" style="display: none;">
+                </div>
             </div>
 
             <div class="control-group">
-                <label for="size-preset">Photo Size (Select Size):</label>
+                <label for="size-preset">Photo Size:</label>
                 <select id="size-preset">
                     <option value="nic" selected>Sri Lankan NIC / ID (35mm x 45mm)</option>
                     <option value="passport">Sri Lankan Passport / Visa (35mm x 45mm)</option>
                     <option value="driving">Sri Lankan Driving License (35mm x 45mm)</option>
                     <option value="stamp">Sri Lankan Stamp Size (25mm x 30mm)</option>
-                    <option value="custom">Custom Size (Specify in mm)</option>
+                    <option value="custom">Custom Size (mm)</option>
                 </select>
             </div>
 
-            <!-- Custom Dimensions (Shown only when Custom is selected) -->
             <div class="custom-dimensions" id="custom-dims-box" style="display: none;">
                 <div>
                     <label for="custom-width">Width (mm):</label>
-                    <input type="number" id="custom-width" value="35" min="10" max="200">
+                    <input type="number" id="custom-width" value="35" min="10" max="180">
                 </div>
                 <div>
                     <label for="custom-height">Height (mm):</label>
-                    <input type="number" id="custom-height" value="45" min="10" max="280">
+                    <input type="number" id="custom-height" value="45" min="10" max="128">
                 </div>
             </div>
 
-            <div class="control-group" style="margin-top: 15px;">
-                <label for="photo-count">Number of Copies (පිටපත් ගණන):</label>
+            <div class="framing-grid">
+                <div>
+                    <label for="zoom-setting">Zoom: <span id="zoom-val">100%</span></label>
+                    <input type="range" id="zoom-setting" min="100" max="180" value="100">
+                </div>
+                <div>
+                    <label for="pan-y-setting">Vertical: <span id="pan-y-val">0%</span></label>
+                    <input type="range" id="pan-y-setting" min="-30" max="30" value="0">
+                </div>
+            </div>
+
+            <div class="control-group" style="margin-top: 14px;">
+                <label for="photo-count">Copies per A5 Zone (පිටපත් ගණන):</label>
                 <select id="photo-count">
-                    <option value="1" selected>Only 1 Photo (තනි එකක් පමණයි)</option>
-                    <option value="2">2 Photos</option>
-                    <option value="4">4 Photos</option>
-                    <option value="6">6 Photos</option>
-                    <option value="8">8 Photos</option>
-                    <option value="12">12 Photos</option>
-                    <option value="16">16 Photos</option>
-                    <option value="24">24 Photos</option>
-                    <option value="fill">Fill Entire A4 Sheet (A4 එක පුරාම)</option>
+                    <option value="1" selected>1 Photo each (තනි එකක් පමණයි)</option>
+                    <option value="2">2 Photos each</option>
+                    <option value="4">4 Photos each</option>
+                    <option value="6">6 Photos each</option>
+                    <option value="8">8 Photos each</option>
+                    <option value="12">12 Photos each</option>
+                    <option value="16">16 Photos each</option>
+                    <option value="fill">Fill Each A5 Zone (A5 පුරාම)</option>
                 </select>
             </div>
 
             <div class="control-group">
                 <label for="margin-setting">Gap between photos (mm):</label>
-                <input type="number" id="margin-setting" value="4" min="0" max="15">
+                <input type="number" id="margin-setting" value="4" min="0" max="20">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="cut-guides" checked>
+                    Show cut guide borders &amp; A5 split line
+                </label>
             </div>
 
-            <button class="btn btn-print" onclick="window.print()">
-                🖨️ Print to A4 / Save PDF
-            </button>
+            <div class="btn-row">
+                <button class="btn btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+                <button class="btn btn-secondary" type="button" onclick="clearSheet()">Clear</button>
+            </div>
+
+            <div class="status-note" id="status-note">Upload Photo 1 and/or Photo 2 to calculate A5 fit.</div>
             <p style="font-size: 0.75rem; text-align: center; color: #718096; margin-top: 10px; line-height: 1.3;">
-                * Print settings වල paper size එක <strong>A4</strong> සහ Scale එක <strong>100% / Actual Size</strong> ලෙස තෝරන්න.
+                Print settings වල Paper Size: <strong>A4</strong> සහ Scale: <strong>100% / Actual Size</strong> තෝරන්න.
             </p>
         </div>
 
-        <!-- Sheet Preview -->
         <div class="preview-pane">
             <div class="a4-sheet" id="a4-sheet">
-                <div style="width: 100%; text-align: center; margin-top: 120px; color: #a0aec0; font-style: italic;">
-                    Please upload a photo to preview on the A4 sheet.<br>
-                    (ඡායාරූපය ඇතුළත් කරන්න)
+                <div class="a5-zone" id="a5-zone-1">
+                    <div class="zone-empty">Top A5 Zone — Photo 1</div>
+                </div>
+                <div class="a5-zone" id="a5-zone-2">
+                    <div class="zone-empty">Bottom A5 Zone — Photo 2</div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        const fileInput = document.getElementById('file-input');
+        const fileInput1 = document.getElementById('file-input-1');
+        const fileInput2 = document.getElementById('file-input-2');
+        const dropZone1 = document.getElementById('drop-zone-1');
+        const dropZone2 = document.getElementById('drop-zone-2');
+        const thumb1 = document.getElementById('thumb-1');
+        const thumb2 = document.getElementById('thumb-2');
+
         const sizePreset = document.getElementById('size-preset');
         const customDimsBox = document.getElementById('custom-dims-box');
         const customWidth = document.getElementById('custom-width');
         const customHeight = document.getElementById('custom-height');
+        const zoomSetting = document.getElementById('zoom-setting');
+        const panYSetting = document.getElementById('pan-y-setting');
+        const zoomVal = document.getElementById('zoom-val');
+        const panYVal = document.getElementById('pan-y-val');
         const photoCount = document.getElementById('photo-count');
         const marginSetting = document.getElementById('margin-setting');
-        const a4Sheet = document.getElementById('a4-sheet');
-        const dropZone = document.getElementById('drop-zone');
+        const cutGuides = document.getElementById('cut-guides');
+        const zone1 = document.getElementById('a5-zone-1');
+        const zone2 = document.getElementById('a5-zone-2');
+        const statusNote = document.getElementById('status-note');
 
-        let uploadedImageSrc = '';
+        const images = { 1: '', 2: '' };
 
         const presets = {
             nic: { w: 35, h: 45 },
@@ -324,84 +395,127 @@
             stamp: { w: 25, h: 30 }
         };
 
-        fileInput.addEventListener('change', handleFile);
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--primary)'; });
-        dropZone.addEventListener('dragleave', () => dropZone.style.borderColor = '#cbd5e0');
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.style.borderColor = '#cbd5e0';
-            if (e.dataTransfer.files.length) {
-                fileInput.files = e.dataTransfer.files;
-                handleFile();
-            }
-        });
+        function bindUpload(slot, input, zone, thumb) {
+            input.addEventListener('change', () => {
+                if (input.files && input.files[0]) loadFile(slot, input.files[0], thumb);
+            });
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+            zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const file = e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) loadFile(slot, file, thumb);
+            });
+        }
 
-        function handleFile() {
-            const file = fileInput.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    uploadedImageSrc = e.target.result;
-                    renderSheet();
-                };
-                reader.readAsDataURL(file);
-            }
+        bindUpload(1, fileInput1, dropZone1, thumb1);
+        bindUpload(2, fileInput2, dropZone2, thumb2);
+
+        function loadFile(slot, file, thumb) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                images[slot] = e.target.result;
+                thumb.src = e.target.result;
+                thumb.style.display = 'block';
+                renderSheet();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSheet() {
+            images[1] = '';
+            images[2] = '';
+            fileInput1.value = '';
+            fileInput2.value = '';
+            thumb1.style.display = 'none';
+            thumb2.style.display = 'none';
+            renderSheet();
         }
 
         sizePreset.addEventListener('change', () => {
-            if (sizePreset.value === 'custom') {
-                customDimsBox.style.display = 'grid';
-            } else {
-                customDimsBox.style.display = 'none';
-            }
+            customDimsBox.style.display = sizePreset.value === 'custom' ? 'grid' : 'none';
             renderSheet();
         });
 
-        customWidth.addEventListener('input', renderSheet);
-        customHeight.addEventListener('input', renderSheet);
-        photoCount.addEventListener('change', renderSheet);
-        marginSetting.addEventListener('input', renderSheet);
+        [customWidth, customHeight, photoCount, marginSetting, cutGuides].forEach(el => {
+            el.addEventListener('input', renderSheet);
+            el.addEventListener('change', renderSheet);
+        });
 
-        function renderSheet() {
-            if (!uploadedImageSrc) return;
+        zoomSetting.addEventListener('input', () => {
+            zoomVal.textContent = `${zoomSetting.value}%`;
+            renderSheet();
+        });
 
-            let w = 35;
-            let h = 45;
-            if (sizePreset.value === 'custom') {
-                w = parseFloat(customWidth.value) || 35;
-                h = parseFloat(customHeight.value) || 45;
-            } else {
-                w = presets[sizePreset.value].w;
-                h = presets[sizePreset.value].h;
+        panYSetting.addEventListener('input', () => {
+            panYVal.textContent = `${panYSetting.value}%`;
+            renderSheet();
+        });
+
+        function renderZone(zoneEl, src, labelText, w, h, gap, requested, maxPhotos, scale, panY, showGuides) {
+            zoneEl.style.gap = `${gap}mm`;
+            zoneEl.classList.toggle('hide-divider', !showGuides);
+            zoneEl.innerHTML = '';
+
+            if (!src) {
+                zoneEl.innerHTML = `<div class="zone-empty">${labelText}</div>`;
+                return 0;
             }
 
-            const gap = parseFloat(marginSetting.value) || 0;
-            a4Sheet.style.gap = `${gap}mm`;
-            a4Sheet.innerHTML = '';
-
-            // Calculate max available space on A4 (margins ~15mm each side)
-            const printableW = 180;
-            const printableH = 267;
-            const cols = Math.floor((printableW + gap) / (w + gap));
-            const rows = Math.floor((printableH + gap) / (h + gap));
-            const maxPhotos = cols * rows;
-
-            let count = 1;
-            if (photoCount.value === 'fill') {
-                count = maxPhotos;
-            } else {
-                count = Math.min(parseInt(photoCount.value), maxPhotos);
-            }
-
+            const count = Math.min(requested, maxPhotos);
             for (let i = 0; i < count; i++) {
                 const div = document.createElement('div');
-                div.className = 'photo-item';
+                div.className = 'photo-item' + (showGuides ? ' show-guides' : '');
                 div.style.width = `${w}mm`;
                 div.style.height = `${h}mm`;
-                div.style.backgroundImage = `url(${uploadedImageSrc})`;
-                a4Sheet.appendChild(div);
+
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = `${labelText} copy ${i + 1}`;
+                img.style.transform = `scale(${scale}) translateY(${panY}%)`;
+
+                div.appendChild(img);
+                zoneEl.appendChild(div);
+            }
+            return count;
+        }
+
+        function renderSheet() {
+            const w = sizePreset.value === 'custom'
+                ? Math.max(5, parseFloat(customWidth.value) || 35)
+                : presets[sizePreset.value].w;
+            const h = sizePreset.value === 'custom'
+                ? Math.max(5, parseFloat(customHeight.value) || 45)
+                : presets[sizePreset.value].h;
+            const gap = Math.max(0, parseFloat(marginSetting.value) || 0);
+            const showGuides = cutGuides.checked;
+
+            // Each A5 zone is 210mm x 148.5mm with 10mm padding -> 190mm x 128.5mm printable
+            const printableW = 190;
+            const printableH = 128.5;
+            const cols = Math.max(0, Math.floor((printableW + gap) / (w + gap)));
+            const rows = Math.max(0, Math.floor((printableH + gap) / (h + gap)));
+            const maxPhotos = cols * rows;
+
+            const requested = photoCount.value === 'fill' ? maxPhotos : parseInt(photoCount.value, 10);
+            const scale = (parseFloat(zoomSetting.value) || 100) / 100;
+            const panY = parseFloat(panYSetting.value) || 0;
+
+            const c1 = renderZone(zone1, images[1], 'Top A5 Zone — Photo 1', w, h, gap, requested, maxPhotos, scale, panY, showGuides);
+            const c2 = renderZone(zone2, images[2], 'Bottom A5 Zone — Photo 2', w, h, gap, requested, maxPhotos, scale, panY, showGuides);
+
+            if (!images[1] && !images[2]) {
+                statusNote.textContent = `Max fit per A5 (${w}×${h} mm): ${maxPhotos} photos (${cols}×${rows}).`;
+            } else {
+                statusNote.textContent = `Top A5: ${c1} | Bottom A5: ${c2} (max ${maxPhotos} per A5 in ${cols}×${rows}).`;
             }
         }
+
+        renderSheet();
     </script>
 </body>
 </html>
